@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Curso interactivo de Docker desde cero hasta nivel senior">
+    <meta name="theme-color" content="#0db7ed">
+    <title>Docker MasterClass | Aprende Contenerización</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐳</text></svg>">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card-perspective { perspective: 1000px; }
+        .card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center;
+            transition: transform 0.6s; transform-style: preserve-3d;
+        }
+        .card-flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 1rem; padding: 1.5rem;
+        }
+        .card-back { transform: rotateY(180deg); background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; }
+        .hidden-section { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed; inset: 0; background: #0f172a;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 9999; transition: opacity 0.5s;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #0db7ed; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0891b2; }
+        
+        /* Confetti Animation */
+        @keyframes confetti {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed; width: 10px; height: 10px;
+            animation: confetti 3s ease-out forwards;
+        }
+    </style>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        docker: { blue: '#0db7ed', dark: '#2496ed', light: '#38bdf8' },
+                        slate: { 850: '#151f32', 900: '#0f172a' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen flex overflow-hidden">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="text-center">
+            <div class="w-20 h-20 border-4 border-docker-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-white text-lg font-semibold">Cargando DockerEdu...</p>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex z-20 shadow-lg">
+        <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-docker-blue to-blue-600">
+            <div class="flex items-center gap-2 text-white font-bold text-xl">
+                <i data-lucide="container" class="w-6 h-6"></i>
+                <span>DockerEdu</span>
+            </div>
+            <p class="text-xs text-blue-100 mt-1">Senior Dev Learning Path</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-4 space-y-1">
+            <button onclick="navigate('dashboard')" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg bg-blue-50 text-docker-blue transition-all hover:shadow-md">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+            </button>
+            
+            <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Módulos de Aprendizaje</div>
+            
+            <button onclick="navigate('fundamentos')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="book-open" class="w-5 h-5"></i> 1. Fundamentos
+            </button>
+            <button onclick="navigate('dockerfile')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="file-code" class="w-5 h-5"></i> 2. Dockerfile
+            </button>
+            <button onclick="navigate('compose')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="layers" class="w-5 h-5"></i> 3. Docker Compose
+            </button>
+            <button onclick="navigate('db')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="database" class="w-5 h-5"></i> 4. Bases de Datos
+            </button>
+            
+            <div class="pt-4 pb-2 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">Zona de Práctica</div>
+            
+            <button onclick="navigate('quiz')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="brain-circuit" class="w-5 h-5"></i> Quiz Gamificado
+            </button>
+            <button onclick="navigate('flashcards')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="credit-card" class="w-5 h-5"></i> Flashcards
+            </button>
+            <button onclick="navigate('resources')" class="nav-item w-full flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:bg-slate-50 transition-all">
+                <i data-lucide="link" class="w-5 h-5"></i> Recursos Oficiales
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-blue-50">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">Nivel: <span id="user-level" class="text-docker-blue">Novato</span></span>
+                <span class="text-xs font-bold text-docker-blue" id="xp-display">0 XP</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                <div id="xp-bar" class="bg-gradient-to-r from-docker-blue to-blue-600 h-2.5 rounded-full transition-all duration-700 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <!-- Mobile Header -->
+        <header class="md:hidden bg-white border-b border-slate-200 p-4 flex justify-between items-center z-20 shadow-sm">
+            <div class="font-bold text-docker-blue flex items-center gap-2">
+                <i data-lucide="container" class="w-5 h-5"></i> DockerEdu
+            </div>
+            <button onclick="toggleMobileMenu()" class="text-slate-600 hover:text-docker-blue transition">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </header>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden fixed inset-0 bg-slate-900/50 z-30" onclick="toggleMobileMenu()">
+            <div class="absolute right-0 top-0 h-full w-64 bg-white p-4" onclick="event.stopPropagation()">
+                <div class="flex justify-end mb-4">
+                    <button onclick="toggleMobileMenu()"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+                <nav class="space-y-2">
+                    <button onclick="navigate('dashboard'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Dashboard</button>
+                    <button onclick="navigate('fundamentos'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Fundamentos</button>
+                    <button onclick="navigate('dockerfile'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Dockerfile</button>
+                    <button onclick="navigate('compose'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Compose</button>
+                    <button onclick="navigate('db'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Bases de Datos</button>
+                    <button onclick="navigate('quiz'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Quiz</button>
+                    <button onclick="navigate('flashcards'); toggleMobileMenu()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50">Flashcards</button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Content Container -->
+        <div id="content-area" class="flex-1 overflow-y-auto p-4 md:p-8 relative">
+            
+            <!-- SECTION: DASHBOARD -->
+            <section id="dashboard" class="fade-in max-w-6xl mx-auto">
+                <div class="mb-8">
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900">👋 Bienvenido, Futuro Senior Dev</h1>
+                    <p class="text-slate-600 mt-2 text-lg">Tu ruta de aprendizaje para dominar la contenerización con Docker.</p>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid md:grid-cols-4 gap-4 md:gap-6 mb-10">
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg text-white transform hover:scale-105 transition-transform">
+                        <div class="flex items-center justify-between mb-2">
+                            <i data-lucide="trophy" class="w-8 h-8 opacity-80"></i>
+                            <span class="text-xs bg-white/20 px-2 py-1 rounded-full">Progreso</span>
+                        </div>
+                        <p class="text-4xl font-extrabold" id="progress-total">0%</p>
+                        <p class="text-sm opacity-80 mt-1">Completado del curso</p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-100 transform hover:scale-105 transition-transform">
+                        <div class="flex items-center justify-between mb-2">
+                            <i data-lucide="circle-check" class="w-8 h-8 text-green-500"></i>
+                            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Módulos</span>
+                        </div>
+                        <p class="text-4xl font-extrabold text-slate-900" id="modules-completed">0/4</p>
+                        <p class="text-sm text-slate-500 mt-1">Lecciones completadas</p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-100 transform hover:scale-105 transition-transform">
+                        <div class="flex items-center justify-between mb-2">
+                            <i data-lucide="zap" class="w-8 h-8 text-yellow-500"></i>
+                            <span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">XP</span>
+                        </div>
+                        <p class="text-4xl font-extrabold text-slate-900" id="xp-display-large">0</p>
+                        <p class="text-sm text-slate-500 mt-1">Puntos de experiencia</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-500 to-purple-600 p-6 rounded-2xl shadow-lg text-white transform hover:scale-105 transition-transform">
+                        <div class="flex items-center justify-between mb-2">
+                            <i data-lucide="award" class="w-8 h-8 opacity-80"></i>
+                            <span class="text-xs bg-white/20 px-2 py-1 rounded-full">Rango</span>
+                        </div>
+                        <p class="text-2xl font-extrabold" id="user-level-large">Novato</p>
+                        <p class="text-sm opacity-80 mt-1">Nivel actual</p>
+                    </div>
+                </div>
+
+                <!-- Learning Path -->
+                <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                    <i data-lucide="map" class="w-6 h-6 text-docker-blue"></i>
+                    Ruta de Aprendizaje
+                </h2>
+                <div class="space-y-4">
+                    <div class="group flex items-start gap-4 p-5 bg-white rounded-xl border border-slate-200 hover:border-docker-blue hover:shadow-lg transition-all cursor-pointer" onclick="navigate('fundamentos')">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-110 transition-transform">1</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-900 text-lg group-hover:text-docker-blue transition-colors">Fundamentos y Arquitectura</h4>
+                            <p class="text-sm text-slate-500 mt-1">Diferencias VM vs Contenedores, Imágenes, Registros, Instalación</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 group-hover:text-docker-blue transition-colors"></i>
+                    </div>
+                    
+                    <div class="group flex items-start gap-4 p-5 bg-white rounded-xl border border-slate-200 hover:border-docker-blue hover:shadow-lg transition-all cursor-pointer" onclick="navigate('dockerfile')">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-110 transition-transform">2</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-900 text-lg group-hover:text-docker-blue transition-colors">Creando Imágenes (Dockerfile)</h4>
+                            <p class="text-sm text-slate-500 mt-1">FROM, RUN, CMD, COPY, Multi-stage builds y optimización</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 group-hover:text-docker-blue transition-colors"></i>
+                    </div>
+                    
+                    <div class="group flex items-start gap-4 p-5 bg-white rounded-xl border border-slate-200 hover:border-docker-blue hover:shadow-lg transition-all cursor-pointer" onclick="navigate('compose')">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-110 transition-transform">3</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-900 text-lg group-hover:text-docker-blue transition-colors">Orquestación Local (Compose)</h4>
+                            <p class="text-sm text-slate-500 mt-1">Levantar stacks completos, redes, volúmenes y servicios</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 group-hover:text-docker-blue transition-colors"></i>
+                    </div>
+                    
+                    <div class="group flex items-start gap-4 p-5 bg-white rounded-xl border border-slate-200 hover:border-docker-blue hover:shadow-lg transition-all cursor-pointer" onclick="navigate('db')">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white font-bold shadow-md group-hover:scale-110 transition-transform">4</div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-slate-900 text-lg group-hover:text-docker-blue transition-colors">Persistencia y Bases de Datos</h4>
+                            <p class="text-sm text-slate-500 mt-1">Volúmenes, Bind Mounts, PostgreSQL, MySQL en contenedores</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 group-hover:text-docker-blue transition-colors"></i>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="mt-10 grid md:grid-cols-2 gap-6">
+                    <div class="bg-gradient-to-r from-docker-blue to-blue-600 p-6 rounded-2xl shadow-lg text-white">
+                        <h3 class="font-bold text-xl mb-2">🎮 ¿Listo para el desafío?</h3>
+                        <p class="opacity-90 mb-4">Pon a prueba tus conocimientos con el quiz interactivo</p>
+                        <button onclick="navigate('quiz')" class="bg-white text-docker-blue px-6 py-3 rounded-lg font-bold hover:bg-blue-50 transition shadow-md">
+                            Iniciar Quiz
+                        </button>
+                    </div>
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 p-6 rounded-2xl shadow-lg text-white">
+                        <h3 class="font-bold text-xl mb-2">📚 Repaso rápido</h3>
+                        <p class="opacity-90 mb-4">Memoriza conceptos clave con flashcards</p>
+                        <button onclick="navigate('flashcards')" class="bg-white text-purple-600 px-6 py-3 rounded-lg font-bold hover:bg-purple-50 transition shadow-md">
+                            Ver Flashcards
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: FUNDAMENTOS -->
+            <section id="fundamentos" class="hidden-section fade-in max-w-5xl mx-auto">
+                <button onclick="navigate('dashboard')" class="mb-6 text-sm text-slate-500 hover:text-docker-blue flex items-center gap-2 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Dashboard
+                </button>
+                <h1 class="text-3xl md:text-4xl font-bold mb-6 text-slate-900">1. Fundamentos de Docker</h1>
+                
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden mb-8">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 p-6">
+                        <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                            <i data-lucide="lightbulb" class="w-7 h-7"></i>
+                            ¿Qué es un Contenedor?
+                        </h2>
+                    </div>
+                    <div class="p-8">
+                        <p class="text-slate-600 mb-6 leading-relaxed text-lg">
+                            Imagina que una <strong>Máquina Virtual (VM)</strong> es como alquilar una casa entera: tienes tu propio sistema operativo, kernel, muebles y servicios. Es pesado y caro de mantener.
+                            <br><br>
+                            Un <strong>Contenedor Docker</strong> es como alquilar una habitación en un apartamento compartido. Todos comparten la cocina y el baño (el <em>Kernel del SO Host</em>), pero tu habitación (el contenedor) es privada y tiene tus propias cosas (librerías, código, dependencias).
+                        </p>
+                        
+                        <div class="grid md:grid-cols-2 gap-6 mt-8">
+                            <div class="bg-red-50 p-6 rounded-xl border-2 border-red-200">
+                                <h4 class="font-bold text-red-600 mb-4 flex items-center gap-2 text-lg">
+                                    <i data-lucide="server" class="w-6 h-6"></i> Máquina Virtual
+                                </h4>
+                                <ul class="text-sm text-slate-700 space-y-3">
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="x" class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Incluye SO completo (Guest OS) - 2-4 GB</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="x" class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Pesada (GBs de espacio en disco)</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="x" class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Lenta al iniciar (1-3 minutos)</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Aislamiento total de seguridad</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="bg-blue-50 p-6 rounded-xl border-2 border-blue-200">
+                                <h4 class="font-bold text-docker-blue mb-4 flex items-center gap-2 text-lg">
+                                    <i data-lucide="container" class="w-6 h-6"></i> Contenedor Docker
+                                </h4>
+                                <ul class="text-sm text-slate-700 space-y-3">
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Comparte Kernel del Host - 10-100 MB</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Ligera (MBs de espacio en disco)</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Rápida al iniciar (segundos)</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i data-lucide="check" class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0"></i>
+                                        <span>Aislamiento de procesos suficiente</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Terminal Demo -->
+                <div class="bg-slate-900 text-slate-300 p-6 rounded-2xl font-mono text-sm mb-8 shadow-xl">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
+                        <span class="text-white font-bold flex items-center gap-2">
+                            <i data-lucide="terminal" class="w-4 h-4"></i> Terminal
+                        </span>
+                        <span class="text-xs bg-slate-800 px-3 py-1 rounded-full">Bash</span>
+                    </div>
+                    <div class="space-y-2">
+                        <p><span class="text-green-400">user@linux:~$</span> docker run hello-world</p>
+                        <p class="text-slate-500 italic"># 1. Docker busca la imagen 'hello-world' localmente</p>
+                        <p class="text-slate-500 italic"># 2. Si no existe, la descarga de Docker Hub</p>
+                        <p class="text-slate-500 italic"># 3. Crea un contenedor a partir de esa imagen</p>
+                        <p class="text-slate-500 italic"># 4. Ejecuta el binario dentro del contenedor</p>
+                        <p class="text-slate-500 italic"># 5. El contenedor se detiene automáticamente</p>
+                        <p class="text-white mt-4 pt-4 border-t border-slate-700">Hello from Docker!<br>This message shows that your installation appears to be working correctly.</p>
+                    </div>
+                </div>
+
+                <!-- Key Concepts Table -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden mb-8">
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 p-6">
+                        <h2 class="text-2xl font-bold text-white">Conceptos Clave</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-sm font-bold text-slate-700">Concepto</th>
+                                    <th class="px-6 py-4 text-left text-sm font-bold text-slate-700">Descripción</th>
+                                    <th class="px-6 py-4 text-left text-sm font-bold text-slate-700">Analogía</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-6 py-4 font-semibold text-docker-blue">Imagen</td>
+                                    <td class="px-6 py-4 text-slate-600">Plantilla de solo lectura con instrucciones</td>
+                                    <td class="px-6 py-4 text-slate-600">Plano de construcción</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-6 py-4 font-semibold text-docker-blue">Contenedor</td>
+                                    <td class="px-6 py-4 text-slate-600">Instancia ejecutable de una imagen</td>
+                                    <td class="px-6 py-4 text-slate-600">Casa construida y habitada</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-6 py-4 font-semibold text-docker-blue">Docker Hub</td>
+                                    <td class="px-6 py-4 text-slate-600">Registro público de imágenes</td>
+                                    <td class="px-6 py-4 text-slate-600">Tienda de aplicaciones</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 transition">
+                                    <td class="px-6 py-4 font-semibold text-docker-blue">Dockerfile</td>
+                                    <td class="px-6 py-4 text-slate-600">Archivo con instrucciones de construcción</td>
+                                    <td class="px-6 py-4 text-slate-600">Receta de cocina</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="completeModule('fundamentos')" class="bg-gradient-to-r from-docker-blue to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-1 hover:shadow-xl">
+                        ✅ Completar Módulo +100 XP
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECTION: DOCKERFILE -->
+            <section id="dockerfile" class="hidden-section fade-in max-w-5xl mx-auto">
+                <button onclick="navigate('dashboard')" class="mb-6 text-sm text-slate-500 hover:text-docker-blue flex items-center gap-2 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Dashboard
+                </button>
+                <h1 class="text-3xl md:text-4xl font-bold mb-6 text-slate-900">2. Construyendo Imágenes con Dockerfile</h1>
+                
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 mb-8">
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 p-6 -m-8 mb-8 rounded-t-2xl">
+                        <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                            <i data-lucide="file-code" class="w-7 h-7"></i>
+                            ¿Qué es un Dockerfile?
+                        </h2>
+                    </div>
+                    <p class="text-slate-600 mb-8 text-lg leading-relaxed">
+                        Un <strong>Dockerfile</strong> es como una receta de cocina paso a paso. Le dice a Docker exactamente cómo construir tu imagen: qué ingredientes usar (imagen base), qué pasos seguir (instalar dependencias), y cómo servir el plato final (comando de inicio).
+                    </p>
+
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="font-bold text-slate-800 mb-4 text-xl flex items-center gap-2">
+                                <i data-lucide="list-ordered" class="w-5 h-5 text-docker-blue"></i>
+                                Instrucciones Clave
+                            </h3>
+                            <div class="space-y-4">
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">FROM</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Imagen Base</p>
+                                        <p class="text-sm text-slate-600">Define la imagen de partida (ej. python:3.9-slim). Siempre va primero.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">WORKDIR</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Directorio de Trabajo</p>
+                                        <p class="text-sm text-slate-600">Crea y establece el directorio dentro del contenedor.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">COPY</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Copiar Archivos</p>
+                                        <p class="text-sm text-slate-600">Copia archivos de tu PC al contenedor.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">RUN</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Ejecutar Comandos</p>
+                                        <p class="text-sm text-slate-600">Ejecuta comandos durante la construcción (ej. pip install).</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">CMD</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Comando por Defecto</p>
+                                        <p class="text-sm text-slate-600">Comando que se ejecuta al iniciar el contenedor.</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition">
+                                    <code class="bg-docker-blue text-white px-3 py-1 rounded font-bold h-fit text-sm">EXPOSE</code>
+                                    <div>
+                                        <p class="font-semibold text-slate-800">Puertos</p>
+                                        <p class="text-sm text-slate-600">Documenta qué puertos usará la aplicación.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900 rounded-xl p-6 font-mono text-xs text-slate-300 overflow-x-auto shadow-xl">
+                            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-700">
+                                <span class="text-white font-bold">Dockerfile</span>
+                                <span class="text-xs bg-slate-800 px-2 py-1 rounded">Python App</span>
+                            </div>
+<pre class="text-sm leading-relaxed">
+<span class="text-purple-400">FROM</span> <span class="text-green-400">python:3.9-slim</span>
+
+<span class="text-slate-500"># Establecer directorio de trabajo</span>
+<span class="text-purple-400">WORKDIR</span> <span class="text-green-400">/app</span>
+
+<span class="text-slate-500"># Copiar dependencias</span>
+<span class="text-purple-400">COPY</span> <span class="text-green-400">requirements.txt .</span>
+
+<span class="text-slate-500"># Instalar dependencias</span>
+<span class="text-purple-400">RUN</span> <span class="text-green-400">pip install --no-cache-dir -r requirements.txt</span>
+
+<span class="text-slate-500"># Copiar código de la aplicación</span>
+<span class="text-purple-400">COPY</span> <span class="text-green-400">. .</span>
+
+<span class="text-slate-500"># Documentar puerto</span>
+<span class="text-purple-400">EXPOSE</span> <span class="text-green-400">8000</span>
+
+<span class="text-slate-500"># Comando de inicio</span>
+<span class="text-purple-400">CMD</span> <span class="text-green-400">["python", "manage.py", "runserver", "0.0.0.0:8000"]</span>
+</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Best Practices Alert -->
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-l-4 border-amber-500 p-6 mb-8 rounded-r-xl">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0">
+                            <i data-lucide="lightbulb" class="h-6 w-6 text-amber-500"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-amber-800">💡 Best Practice: Multi-stage Builds</h3>
+                            <p class="mt-2 text-amber-700 leading-relaxed">
+                                Para producción, usa <strong>builds multi-etapa</strong>. Compila tu código en una imagen grande con herramientas de desarrollo, y copia solo el resultado final a una imagen pequeña (como Alpine o Distroless). 
+                                <br><br>
+                                <strong>Beneficios:</strong> Reduce el tamaño hasta 10x, minimiza la superficie de ataque, y elimina dependencias de desarrollo innecesarias.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Commands Reference -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 mb-8">
+                    <h3 class="font-bold text-slate-800 mb-4 text-xl">Comandos Útiles</h3>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-slate-900 p-4 rounded-lg">
+                            <code class="text-green-400 text-sm">docker build -t mi-app .</code>
+                            <p class="text-slate-400 text-xs mt-2">Construir imagen</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-lg">
+                            <code class="text-green-400 text-sm">docker images</code>
+                            <p class="text-slate-400 text-xs mt-2">Listar imágenes</p>
+                        </div>
+                        <div class="bg-slate-900 p-4 rounded-lg">
+                            <code class="text-green-400 text-sm">docker run -p 8000:8000 mi-app</code>
+                            <p class="text-slate-400 text-xs mt-2">Ejecutar contenedor</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="completeModule('dockerfile')" class="bg-gradient-to-r from-docker-blue to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-1 hover:shadow-xl">
+                        ✅ Completar Módulo +100 XP
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECTION: COMPOSE -->
+            <section id="compose" class="hidden-section fade-in max-w-5xl mx-auto">
+                <button onclick="navigate('dashboard')" class="mb-6 text-sm text-slate-500 hover:text-docker-blue flex items-center gap-2 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Dashboard
+                </button>
+                <h1 class="text-3xl md:text-4xl font-bold mb-6 text-slate-900">3. Docker Compose - Orquestación Local</h1>
+                
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 mb-8">
+                    <div class="bg-gradient-to-r from-green-500 to-green-600 p-6 -m-8 mb-8 rounded-t-2xl">
+                        <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                            <i data-lucide="layers" class="w-7 h-7"></i>
+                            ¿Por qué Docker Compose?
+                        </h2>
+                    </div>
+                    <p class="text-slate-600 mb-8 text-lg leading-relaxed">
+                        Ejecutar contenedores uno por uno con <code class="bg-slate-100 px-2 py-1 rounded">docker run</code> es tedioso y propenso a errores. 
+                        <strong>Docker Compose</strong> permite definir una aplicación multi-contenedor completa en un solo archivo YAML. 
+                        Con un comando, levantas toda tu infraestructura: app, base de datos, cache, etc.
+                    </p>
+
+                    <!-- YAML Example -->
+                    <div class="bg-slate-900 rounded-xl p-6 mb-8 shadow-xl overflow-x-auto">
+                        <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-700">
+                            <span class="text-white font-bold flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> docker-compose.yml
+                            </span>
+                            <span class="text-xs bg-slate-800 px-3 py-1 rounded-full">YAML</span>
+                        </div>
+<pre class="font-mono text-sm text-slate-300 leading-relaxed">
+<span class="text-slate-500"># Versión del formato Compose</span>
+<span class="text-purple-400">version:</span> <span class="text-green-400">'3.8'</span>
+
+<span class="text-slate-500"># Definición de servicios</span>
+<span class="text-purple-400">services:</span>
+  <span class="text-blue-400">web:</span>
+    <span class="text-purple-400">build:</span> <span class="text-green-400">.</span>
+    <span class="text-purple-400">ports:</span>
+      <span class="text-green-400">- "8000:8000"</span>
+    <span class="text-purple-400">depends_on:</span>
+      <span class="text-green-400">- db</span>
+    <span class="text-purple-400">environment:</span>
+      <span class="text-green-400">DATABASE_URL: postgresql://user:pass@db:5432/mydb</span>
+
+  <span class="text-blue-400">db:</span>
+    <span class="text-purple-400">image:</span> <span class="text-green-400">postgres:13</span>
+    <span class="text-purple-400">environment:</span>
+      <span class="text-green-400">POSTGRES_PASSWORD: example</span>
+      <span class="text-green-400">POSTGRES_DB: mydb</span>
+    <span class="text-purple-400">volumes:</span>
+      <span class="text-green-400">- pgdata:/var/lib/postgresql/data</span>
+
+<span class="text-slate-500"># Volúmenes persistentes</span>
+<span class="text-purple-400">volumes:</span>
+  <span class="text-blue-400">pgdata:</span>
+</pre>
+                    </div>
+
+                    <!-- Commands Grid -->
+                    <h3 class="font-bold text-slate-800 mb-4 text-xl flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-5 h-5 text-docker-blue"></i>
+                        Comandos Esenciales
+                    </h3>
+                    <div class="grid md:grid-cols-4 gap-4">
+                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl border border-blue-200 text-center hover:shadow-md transition">
+                            <div class="text-2xl font-bold text-docker-blue mb-2 font-mono">up</div>
+                            <p class="text-xs text-slate-600">Crea y arranca todos los servicios</p>
+                            <code class="block mt-2 text-xs bg-white px-2 py-1 rounded">docker compose up</code>
+                        </div>
+                        <div class="bg-gradient-to-br from-red-50 to-red-100 p-5 rounded-xl border border-red-200 text-center hover:shadow-md transition">
+                            <div class="text-2xl font-bold text-red-600 mb-2 font-mono">down</div>
+                            <p class="text-xs text-slate-600">Detiene y elimina contenedores</p>
+                            <code class="block mt-2 text-xs bg-white px-2 py-1 rounded">docker compose down</code>
+                        </div>
+                        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-xl border border-purple-200 text-center hover:shadow-md transition">
+                            <div class="text-2xl font-bold text-purple-600 mb-2 font-mono">logs -f</div>
+                            <p class="text-xs text-slate-600">Ver logs en tiempo real</p>
+                            <code class="block mt-2 text-xs bg-white px-2 py-1 rounded">docker compose logs -f</code>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-xl border border-green-200 text-center hover:shadow-md transition">
+                            <div class="text-2xl font-bold text-green-600 mb-2 font-mono">ps</div>
+                            <p class="text-xs text-slate-600">Ver estado de servicios</p>
+                            <code class="block mt-2 text-xs bg-white px-2 py-1 rounded">docker compose ps</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="completeModule('compose')" class="bg-gradient-to-r from-docker-blue to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-1 hover:shadow-xl">
+                        ✅ Completar Módulo +100 XP
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECTION: DATABASES -->
+            <section id="db" class="hidden-section fade-in max-w-5xl mx-auto">
+                <button onclick="navigate('dashboard')" class="mb-6 text-sm text-slate-500 hover:text-docker-blue flex items-center gap-2 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Dashboard
+                </button>
+                <h1 class="text-3xl md:text-4xl font-bold mb-6 text-slate-900">4. Bases de Datos y Persistencia</h1>
+                
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 mb-8">
+                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 p-6 -m-8 mb-8 rounded-t-2xl">
+                        <h2 class="text-2xl font-bold text-white flex items-center gap-3">
+                            <i data-lucide="database" class="w-7 h-7"></i>
+                            El Problema de la Efimeridad
+                        </h2>
+                    </div>
+                    <p class="text-slate-600 mb-8 text-lg leading-relaxed">
+                        Por defecto, cuando borras un contenedor, <strong class="text-red-600">todos los datos dentro se pierden para siempre</strong>. 
+                        Para una base de datos, esto es catastrófico. Necesitamos <strong>Volúmenes</strong> para persistir datos fuera del ciclo de vida del contenedor.
+                    </p>
+
+                    <!-- Volume Types -->
+                    <div class="grid md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-xl border-2 border-blue-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center text-white">
+                                    <i data-lucide="hard-drive" class="w-6 h-6"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-lg">Volúmenes Docker</h4>
+                            </div>
+                            <p class="text-sm text-slate-600 mb-4">Gestionados por Docker. Se guardan en una parte segura del disco del host.</p>
+                            <ul class="text-sm text-slate-700 space-y-2 mb-4">
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-green-500"></i>
+                                    <span>Ideal para producción</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-green-500"></i>
+                                    <span>Portables entre sistemas</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-green-500"></i>
+                                    <span>Backup fácil</span>
+                                </li>
+                            </ul>
+                            <code class="block bg-slate-900 text-green-400 p-3 rounded-lg text-xs">-v mi-volumen:/var/lib/mysql</code>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-6 rounded-xl border-2 border-purple-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-full bg-purple-500 flex items-center justify-center text-white">
+                                    <i data-lucide="folder" class="w-6 h-6"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-lg">Bind Mounts</h4>
+                            </div>
+                            <p class="text-sm text-slate-600 mb-4">Enlazan un archivo o carpeta específica de tu host al contenedor.</p>
+                            <ul class="text-sm text-slate-700 space-y-2 mb-4">
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-green-500"></i>
+                                    <span>Ideal para desarrollo</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="check" class="w-4 h-4 text-green-500"></i>
+                                    <span>Cambios en tiempo real</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i data-lucide="x" class="w-4 h-4 text-red-500"></i>
+                                    <span>Depende del path del host</span>
+                                </li>
+                            </ul>
+                            <code class="block bg-slate-900 text-green-400 p-3 rounded-lg text-xs">-v ./codigo:/app/codigo</code>
+                        </div>
+                    </div>
+
+                    <!-- PostgreSQL Example -->
+                    <div class="bg-slate-900 rounded-xl p-6 mb-8 shadow-xl">
+                        <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-700">
+                            <span class="text-white font-bold flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4"></i> Ejemplo: PostgreSQL Persistente
+                            </span>
+                            <span class="text-xs bg-slate-800 px-3 py-1 rounded-full">Bash</span>
+                        </div>
+<pre class="font-mono text-sm text-slate-300 leading-relaxed">
+<span class="text-slate-500"># Levantar PostgreSQL con volumen persistente</span>
+<span class="text-green-400">docker run -d \</span>
+  <span class="text-blue-400">--name mi-postgres \</span>
+  <span class="text-blue-400">-e POSTGRES_PASSWORD=secreto123 \</span>
+  <span class="text-blue-400">-e POSTGRES_DB=miapp \</span>
+  <span class="text-blue-400">-v pgdata:/var/lib/postgresql/data \</span>
+  <span class="text-blue-400">-p 5432:5432 \</span>
+  <span class="text-green-400">postgres:13</span>
+
+<span class="text-slate-500"># Los datos sobreviven aunque borres el contenedor</span>
+<span class="text-green-400">docker rm -f mi-postgres</span>
+<span class="text-slate-500"># El volumen 'pgdata' sigue existiendo</span>
+</pre>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="completeModule('db')" class="bg-gradient-to-r from-docker-blue to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-1 hover:shadow-xl">
+                            ✅ Completar Módulo +100 XP
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: QUIZ -->
+            <section id="quiz" class="hidden-section fade-in max-w-4xl mx-auto">
+                <div class="text-center mb-8">
+                    <div class="inline-block bg-gradient-to-r from-docker-blue to-blue-600 px-6 py-3 rounded-full text-white font-bold mb-4">
+                        🎮 Zona de Desafío
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Quiz de Conocimiento</h1>
+                    <p class="text-slate-600 mt-2 text-lg">Responde correctamente para ganar XP extra y subir de nivel.</p>
+                </div>
+
+                <div id="quiz-container" class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                    <!-- Pregunta 1 -->
+                    <div class="quiz-question p-8" data-id="1">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span class="bg-docker-blue text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">1</span>
+                            <h3 class="text-xl font-bold text-slate-800">¿Cuál es la diferencia principal entre una VM y un Contenedor?</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                A) Los contenedores son más lentos de iniciar
+                            </button>
+                            <button onclick="checkAnswer(this, true)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium correct-answer">
+                                B) Los contenedores comparten el kernel del SO host
+                            </button>
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                C) Las VMs no tienen sistema operativo
+                            </button>
+                        </div>
+                        <div class="feedback mt-6 hidden p-5 rounded-xl bg-green-100 border border-green-300 text-green-800">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="circle-check" class="w-6 h-6"></i>
+                                <div>
+                                    <strong>¡Correcto!</strong> Al compartir el kernel, los contenedores son mucho más ligeros y rápidos. <span class="font-bold">(+50 XP)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pregunta 2 -->
+                    <div class="quiz-question p-8 hidden" data-id="2">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span class="bg-docker-blue text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">2</span>
+                            <h3 class="text-xl font-bold text-slate-800">¿Qué instrucción del Dockerfile define el comando por defecto al iniciar?</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                A) RUN
+                            </button>
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                B) ENTRYPOINT
+                            </button>
+                            <button onclick="checkAnswer(this, true)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium correct-answer">
+                                C) CMD
+                            </button>
+                        </div>
+                        <div class="feedback mt-6 hidden p-5 rounded-xl bg-green-100 border border-green-300 text-green-800">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="circle-check" class="w-6 h-6"></i>
+                                <div>
+                                    <strong>¡Exacto!</strong> CMD proporciona los valores por defecto para un contenedor en ejecución. <span class="font-bold">(+50 XP)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pregunta 3 -->
+                    <div class="quiz-question p-8 hidden" data-id="3">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span class="bg-docker-blue text-white w-10 h-10 rounded-full flex items-center justify-center font-bold">3</span>
+                            <h3 class="text-xl font-bold text-slate-800">¿Cómo aseguramos que los datos de una DB no se borren al eliminar el contenedor?</h3>
+                        </div>
+                        <div class="space-y-3">
+                            <button onclick="checkAnswer(this, true)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium correct-answer">
+                                A) Usando Volúmenes de Docker
+                            </button>
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                B) Usando la instrucción COPY
+                            </button>
+                            <button onclick="checkAnswer(this, false)" class="w-full text-left p-5 rounded-xl border-2 border-slate-200 hover:border-docker-blue hover:bg-blue-50 transition-all font-medium">
+                                C) No es posible, los contenedores son efímeros
+                            </button>
+                        </div>
+                        <div class="feedback mt-6 hidden p-5 rounded-xl bg-green-100 border border-green-300 text-green-800">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="circle-check" class="w-6 h-6"></i>
+                                <div>
+                                    <strong>¡Muy bien!</strong> Los volúmenes viven fuera del ciclo de vida del contenedor. <span class="font-bold">(+50 XP)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+                        <span class="text-sm font-bold text-slate-500">Pregunta <span id="q-current">1</span> de 3</span>
+                        <button id="next-q" onclick="nextQuestion()" class="bg-docker-blue hover:bg-blue-600 text-white px-6 py-3 rounded-lg text-sm font-bold hidden transition-all">
+                            Siguiente Pregunta <i data-lucide="arrow-right" class="inline w-4 h-4 ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: FLASHCARDS -->
+            <section id="flashcards" class="hidden-section fade-in max-w-6xl mx-auto">
+                <div class="text-center mb-8">
+                    <div class="inline-block bg-gradient-to-r from-purple-500 to-purple-600 px-6 py-3 rounded-full text-white font-bold mb-4">
+                        📚 Repaso Activo
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Flashcards de Conceptos</h1>
+                    <p class="text-slate-600 mt-2 text-lg">Haz clic en cualquier tarjeta para revelar la definición.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Card 1 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-blue-500 to-blue-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="image" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Imagen Docker</h3>
+                                <p class="text-sm text-blue-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Un paquete de software de solo lectura que incluye todo lo necesario para ejecutar una aplicación: código, bibliotecas, variables de entorno y archivos de configuración.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-purple-500 to-purple-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="box" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Contenedor</h3>
+                                <p class="text-sm text-purple-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Una instancia ejecutable de una imagen. Es el proceso vivo que se está ejecutando en el sistema, aislado del resto.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-green-500 to-green-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="layers" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Multi-stage Build</h3>
+                                <p class="text-sm text-green-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Técnica de Dockerfile que usa múltiples instrucciones FROM para compilar en una etapa y copiar solo lo necesario a una imagen final pequeña.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-orange-500 to-orange-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="network" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Docker Network</h3>
+                                <p class="text-sm text-orange-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Subsistema que permite a los contenedores comunicarse entre sí o con el mundo exterior de forma aislada y segura.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 5 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-red-500 to-red-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="hard-drive" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Volumen Docker</h3>
+                                <p class="text-sm text-red-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Mecanismo de persistencia gestionado por Docker que almacena datos fuera del contenedor, sobreviviendo a su eliminación.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 6 -->
+                    <div class="card-perspective h-72 cursor-pointer group" onclick="this.classList.toggle('card-flipped')">
+                        <div class="card-inner w-full h-full shadow-xl">
+                            <div class="card-front bg-gradient-to-br from-indigo-500 to-indigo-600 flex flex-col items-center justify-center p-6">
+                                <i data-lucide="file-code" class="w-16 h-16 text-white mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white">Docker Compose</h3>
+                                <p class="text-sm text-indigo-100 mt-3">Click para revelar</p>
+                            </div>
+                            <div class="card-back flex flex-col items-center justify-center p-6">
+                                <h3 class="text-xl font-bold text-white mb-3">Definición</h3>
+                                <p class="text-slate-300 text-center leading-relaxed">Herramienta para definir y ejecutar aplicaciones multi-contenedor usando un archivo YAML para configurar todos los servicios.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: RESOURCES -->
+            <section id="resources" class="hidden-section fade-in max-w-5xl mx-auto">
+                <button onclick="navigate('dashboard')" class="mb-6 text-sm text-slate-500 hover:text-docker-blue flex items-center gap-2 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al Dashboard
+                </button>
+                <h1 class="text-3xl md:text-4xl font-bold mb-6 text-slate-900">📚 Recursos Oficiales y Documentación</h1>
+                
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden mb-8">
+                    <table class="w-full">
+                        <thead class="bg-slate-900 text-white">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-bold">Recurso</th>
+                                <th class="px-6 py-4 text-left text-sm font-bold">Tipo</th>
+                                <th class="px-6 py-4 text-left text-sm font-bold">Enlace</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-semibold text-slate-800">Docker Documentation</td>
+                                <td class="px-6 py-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">Oficial</span></td>
+                                <td class="px-6 py-4"><a href="https://docs.docker.com/" target="_blank" class="text-docker-blue hover:underline flex items-center gap-1">docs.docker.com <i data-lucide="external-link" class="w-3 h-3"></i></a></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-semibold text-slate-800">Docker Hub</td>
+                                <td class="px-6 py-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">Oficial</span></td>
+                                <td class="px-6 py-4"><a href="https://hub.docker.com/" target="_blank" class="text-docker-blue hover:underline flex items-center gap-1">hub.docker.com <i data-lucide="external-link" class="w-3 h-3"></i></a></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-semibold text-slate-800">Docker Compose Spec</td>
+                                <td class="px-6 py-4"><span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">Oficial</span></td>
+                                <td class="px-6 py-4"><a href="https://docs.docker.com/compose/compose-file/" target="_blank" class="text-docker-blue hover:underline flex items-center gap-1">Ver especificación <i data-lucide="external-link" class="w-3 h-3"></i></a></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-semibold text-slate-800">Docker Best Practices</td>
+                                <td class="px-6 py-4"><span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">Guía</span></td>
+                                <td class="px-6 py-4"><a href="https://docs.docker.com/develop/develop-images/dockerfile_best-practices/" target="_blank" class="text-docker-blue hover:underline flex items-center gap-1">Ver guía <i data-lucide="external-link" class="w-3 h-3"></i></a></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-6 py-4 font-semibold text-slate-800">Play with Docker</td>
+                                <td class="px-6 py-4"><span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold">Sandbox</span></td>
+                                <td class="px-6 py-4"><a href="https://labs.play-with-docker.com/" target="_blank" class="text-docker-blue hover:underline flex items-center gap-1">Practicar gratis <i data-lucide="external-link" class="w-3 h-3"></i></a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Hide loading screen when loaded
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loading = document.getElementById('loading-screen');
+                loading.style.opacity = '0';
+                setTimeout(() => loading.remove(), 500);
+            }, 800);
+        });
+
+        // State Management
+        let currentXP = 0;
+        let completedModules = new Set();
+        const totalModules = 4;
+
+        // Load progress from localStorage
+        function loadProgress() {
+            const saved = localStorage.getItem('dockerEduProgress');
+            if (saved) {
+                const data = JSON.parse(saved);
+                currentXP = data.xp || 0;
+                completedModules = new Set(data.modules || []);
+                updateUI();
+            }
+        }
+
+        // Save progress to localStorage
+        function saveProgress() {
+            localStorage.setItem('dockerEduProgress', JSON.stringify({
+                xp: currentXP,
+                modules: Array.from(completedModules)
+            }));
+        }
+
+        // Navigation Logic
+        function navigate(sectionId) {
+            document.querySelectorAll('section').forEach(el => {
+                el.classList.add('hidden-section');
+            });
+            document.getElementById(sectionId).classList.remove('hidden-section');
+            
+            // Update sidebar active state
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-blue-50', 'text-docker-blue');
+                el.classList.add('text-slate-600');
+            });
+            
+            // Scroll to top
+            document.getElementById('content-area').scrollTop = 0;
+        }
+
+        // Mobile Menu Toggle
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // Gamification Logic
+        function addXP(amount) {
+            currentXP += amount;
+            updateUI();
+            saveProgress();
+            
+            // Confetti effect for milestones
+            if (currentXP % 100 === 0 && currentXP > 0) {
+                createConfetti();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('xp-display').innerText = `${currentXP} XP`;
+            document.getElementById('xp-display-large').innerText = currentXP;
+            
+            const maxXP = 1000;
+            const percentage = Math.min((currentXP / maxXP) * 100, 100);
+            document.getElementById('xp-bar').style.width = `${percentage}%`;
+
+            let level = 'Novato';
+            if (currentXP >= 200) level = 'Junior Dev';
+            if (currentXP >= 500) level = 'Mid Dev';
+            if (currentXP >= 800) level = 'Senior Dev';
+            
+            document.getElementById('user-level').innerText = level;
+            document.getElementById('user-level-large').innerText = level;
+            
+            document.getElementById('modules-completed').innerText = `${completedModules.size}/${totalModules}`;
+            const totalProgress = (completedModules.size / totalModules) * 100;
+            document.getElementById('progress-total').innerText = `${Math.round(totalProgress)}%`;
+        }
+
+        function completeModule(moduleId) {
+            if (!completedModules.has(moduleId)) {
+                completedModules.add(moduleId);
+                addXP(100);
+                saveProgress();
+                createConfetti();
+                alert(`🎉 ¡Módulo Completado! +100 XP`);
+                navigate('dashboard');
+            } else {
+                alert("✅ Ya completaste este módulo.");
+            }
+        }
+
+        // Quiz Logic
+        let currentQuestion = 1;
+        function checkAnswer(btn, isCorrect) {
+            const parent = btn.parentElement;
+            const feedback = parent.nextElementSibling;
+            const nextBtn = document.getElementById('next-q');
+
+            const buttons = parent.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                feedback.classList.remove('hidden');
+                addXP(50);
+                nextBtn.classList.remove('hidden');
+            } else {
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                parent.querySelector('.correct-answer').classList.add('bg-green-100', 'border-green-500');
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        function nextQuestion() {
+            document.querySelector(`.quiz-question[data-id="${currentQuestion}"]`).classList.add('hidden');
+            currentQuestion++;
+            if (currentQuestion <= 3) {
+                document.querySelector(`.quiz-question[data-id="${currentQuestion}"]`).classList.remove('hidden');
+                document.getElementById('q-current').innerText = currentQuestion;
+                document.getElementById('next-q').classList.add('hidden');
+            } else {
+                document.getElementById('quiz-container').innerHTML = `
+                    <div class="p-12 text-center">
+                        <i data-lucide="trophy" class="w-24 h-24 text-yellow-500 mx-auto mb-6"></i>
+                        <h2 class="text-3xl font-bold mb-4 text-slate-900">¡Quiz Completado!</h2>
+                        <p class="text-slate-600 text-lg mb-6">Has ganado 150 XP adicionales.</p>
+                        <button onclick="navigate('dashboard')" class="bg-docker-blue text-white px-8 py-4 rounded-xl font-bold hover:bg-blue-600 transition shadow-lg">Volver al Dashboard</button>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        // Confetti Effect
+        function createConfetti() {
+            const colors = ['#0db7ed', '#2496ed', '#38bdf8', '#10b981', '#f59e0b', '#ef4444'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Initialize on load
+        loadProgress();
+    </script>
+</body>
+</html>
